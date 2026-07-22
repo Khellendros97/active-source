@@ -1,0 +1,7 @@
+{
+  "name": "activesource-generated-mcp-service",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc -p tsconfig.json", "start": "node dist/index.js" },
+  "dependencies": { "@activesource/sdk": "file:vendor/sdk", "@modelcontextprotocol/sdk": "^1.17.0", "zod": "^3.25.76", "typescript": "^5.8.3", "@types/node": "^22.15.32" }
+}

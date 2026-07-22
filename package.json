@@ -1,0 +1,23 @@
+{
+  "name": "activesource",
+  "private": true,
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  },
+  "packageManager": "pnpm@10.13.1",
+  "scripts": {
+    "dev": "pnpm --filter @activesource/server dev",
+    "dev:web": "pnpm --filter @activesource/web dev",
+    "build:web": "pnpm --filter @activesource/web build",
+    "typecheck:web": "pnpm --filter @activesource/web typecheck",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
