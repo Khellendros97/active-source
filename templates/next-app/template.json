@@ -1,0 +1,9 @@
+{
+  "key": "next-app",
+  "kind": "app",
+  "name": "Next.js 应用",
+  "description": "Next.js standalone Web 应用模板。服务端经 @activesource/sdk 访问绑定数据源，敏感操作仅限 route handler / server action。适合管理台、仪表盘类应用。",
+  "entry": "app/page.tsx",
+  "build": "pnpm install && pnpm build",
+  "smoke": "Next.js standalone 构建成功；分配动态端口后 HTTP GET 根路径返回 200"
+}

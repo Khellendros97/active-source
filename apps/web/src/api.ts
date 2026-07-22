@@ -6,6 +6,8 @@ export type Binding={artifactId:string;datasourceId:string;alias:string;position
 export type Artifact={id:string;kind:'service'|'app';name:string;description:string;prompt:string;templateKey:'mcp-service'|'next-app';path:string;status:'building'|'ready'|'running'|'stopped'|'error';port:number|null;error:string|null;bindings:Binding[]};
 export type DeepSeekModel={id:string;ownedBy?:string};
 export type DeepSeekStatus={configured:boolean;instanceId:string|null;model:string|null;enabled:boolean};
+export type BuildStatus={configured:boolean;provider:string|null;model:string|null;busy:boolean;activeSessionId:string};
+export type BuildSessionInfo={id:string;title:string;createdAt:string;updatedAt:string;busy:boolean;active:boolean;messageCount:number};
 export class ApiError extends Error{constructor(public code:string,message:string){super(message)}}
 async function request<T>(path:string,init?:RequestInit):Promise<T>{const response=await fetch(path,{...init,headers:{'content-type':'application/json',...init?.headers}});if(!response.ok){const body=await response.json().catch(()=>null) as {error?:{code?:string;message?:string}}|null;throw new ApiError(body?.error?.code??'HTTP_ERROR',body?.error?.message??`请求失败 (${response.status})`)}if(response.status===204)return undefined as T;return response.json() as Promise<T>}
 export const api={
@@ -25,4 +27,11 @@ export const api={
  deepSeekStatus:()=>request<DeepSeekStatus>('/api/setup/deepseek'),
  inspectDeepSeek:(apiKey:string)=>request<{models:DeepSeekModel[]}>('/api/setup/deepseek/inspect',{method:'POST',body:JSON.stringify({apiKey})}),
  registerDeepSeek:(apiKey:string,model:string)=>request<DeepSeekStatus>('/api/setup/deepseek/register',{method:'POST',body:JSON.stringify({apiKey,model})}),
+ buildStatus:()=>request<BuildStatus>('/api/build/status'),
+ sendBuildMessage:(text:string)=>request<{ok:true}>('/api/build/messages',{method:'POST',body:JSON.stringify({text})}),
+ abortBuild:()=>request<{ok:true}>('/api/build/abort',{method:'POST'}),
+ buildSessions:()=>request<BuildSessionInfo[]>('/api/build/sessions'),
+ createBuildSession:()=>request<BuildSessionInfo>('/api/build/sessions',{method:'POST'}),
+ activateBuildSession:(id:string)=>request<{ok:true}>(`/api/build/sessions/${id}/activate`,{method:'POST'}),
+ deleteBuildSession:(id:string)=>request<void>(`/api/build/sessions/${id}`,{method:'DELETE'}),
 };

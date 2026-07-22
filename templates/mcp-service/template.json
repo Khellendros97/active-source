@@ -1,0 +1,9 @@
+{
+  "key": "mcp-service",
+  "kind": "service",
+  "name": "MCP 服务",
+  "description": "TypeScript MCP 服务模板。预置 @modelcontextprotocol/sdk、构建脚本与 @activesource/sdk 接线；AI 只需实现业务工具。适合把数据源能力暴露为 MCP tools。",
+  "entry": "src/index.ts",
+  "build": "pnpm install && pnpm build",
+  "smoke": "进程启动 5 秒不退出；MCP initialize 与 tools/list 调用成功"
+}

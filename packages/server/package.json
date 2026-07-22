@@ -13,8 +13,10 @@
   "dependencies": {
     "@activesource/core": "workspace:*",
     "@activesource/shared": "workspace:*",
+    "@earendil-works/pi-coding-agent": "0.81.1",
     "@hono/node-server": "^1.14.4",
     "hono": "^4.8.3",
+    "typebox": "1.1.38",
     "zod": "^3.25.76"
   },
   "devDependencies": {

@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
+import { streamSSE } from 'hono/streaming';
 import type { GenerationResult } from '@activesource/core';
 import { AppHosting } from './app-hosting.js';
+import type { PiBridge } from './pi-bridge.js';
 import type { Supervisor } from './supervisor.js';
 import { DeepSeekSetupService } from './deepseek-setup.js';
 import { CoreError, type CoreContext } from '@activesource/core';
@@ -26,6 +28,7 @@ export interface AppServices {
   supervisor?: Supervisor;
   generation?: GenerationService;
   deepSeekSetup?: DeepSeekSetupService;
+  piBridge?: PiBridge;
 }
 export function createApp(core:CoreContext,services:AppServices={}):Hono {
   const app=new Hono();
@@ -73,7 +76,47 @@ export function createApp(core:CoreContext,services:AppServices={}):Hono {
   app.post('/api/artifacts/:id/start',async(context)=>{const {id}=idParams.parse(context.req.param());if(!services.supervisor)throw new CoreError('INTERNAL_ERROR','Artifact supervisor is not configured');return context.json(await services.supervisor.start(id));});
   app.post('/api/artifacts/:id/stop',async(context)=>{const {id}=idParams.parse(context.req.param());if(!services.supervisor)throw new CoreError('INTERNAL_ERROR','Artifact supervisor is not configured');return context.json(await services.supervisor.stop(id));});
   app.get('/api/artifacts/:id/status',(context)=>{const {id}=idParams.parse(context.req.param());if(!services.supervisor)throw new CoreError('INTERNAL_ERROR','Artifact supervisor is not configured');return context.json(services.supervisor.status(id));});
-  app.post('/api/artifacts/:id/generate',async(context)=>{const {id}=idParams.parse(context.req.param());if(!services.generation)throw new CoreError('INTERNAL_ERROR','Generation pipeline is not configured');const input=await body(context,z.object({prompt:z.string().min(1).optional()}));return context.json(await services.generation.generate({artifactId:id,...(input.prompt===undefined?{}:{prompt:input.prompt})}));});
+  app.post('/api/artifacts/:id/generate',async(context)=>{
+    const {id}=idParams.parse(context.req.param());
+    if(!services.generation)throw new CoreError('INTERNAL_ERROR','Generation pipeline is not configured');
+    const input=await body(context,z.object({prompt:z.string().min(1).optional()}));
+    return context.json(await services.generation.generate({artifactId:id,...(input.prompt===undefined?{}:{prompt:input.prompt})}));
+  });
+
+  const requireBridge=():PiBridge=>{
+    if(!services.piBridge)throw new CoreError('INTERNAL_ERROR','Pi bridge is not configured');
+    return services.piBridge;
+  };
+  app.get('/api/build/status',(context)=>context.json(requireBridge().status()));
+  app.get('/api/build/events',(context)=>{
+    const bridge=requireBridge();
+    return streamSSE(context,async(stream)=>{
+      let closed=false;
+      const unsubscribe=bridge.subscribe((event)=>{
+        if(closed)return;
+        void stream.writeSSE({data:JSON.stringify(event),id:String(event.seq??0)}).catch(()=>{});
+      });
+      stream.onAbort(()=>{closed=true;unsubscribe();});
+      while(!closed){
+        await stream.sleep(15000);
+        try{await stream.writeSSE({event:'ping',data:'{}'});}
+        catch{closed=true;unsubscribe();break;}
+      }
+    });
+  });
+  app.post('/api/build/messages',async(context)=>{
+    const bridge=requireBridge();
+    const input=await body(context,z.object({text:z.string().min(1)}));
+    if(bridge.status().busy)throw new CoreError('CONFLICT','上一条消息仍在处理中');
+    await bridge.ensureReady();
+    void bridge.prompt(input.text);
+    return context.json({ok:true},202);
+  });
+  app.post('/api/build/abort',async(context)=>{await requireBridge().abort();return context.json({ok:true});});
+  app.get('/api/build/sessions',(context)=>context.json(requireBridge().listSessions()));
+  app.post('/api/build/sessions',(context)=>context.json(requireBridge().createSession(),201));
+  app.post('/api/build/sessions/:id/activate',(context)=>{const {id}=idParams.parse(context.req.param());requireBridge().activateSession(id);return context.json({ok:true});});
+  app.delete('/api/build/sessions/:id',async(context)=>{const {id}=idParams.parse(context.req.param());await requireBridge().deleteSession(id);return context.body(null,204);});
 
   app.all('/apps/:id',async(context)=>{if(!hosting)throw new CoreError('INTERNAL_ERROR','App hosting is not configured');return hosting.proxy(context);});
   app.all('/apps/:id/*',async(context)=>{if(!hosting)throw new CoreError('INTERNAL_ERROR','App hosting is not configured');return hosting.proxy(context);});
