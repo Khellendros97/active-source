@@ -18,7 +18,7 @@ const coreUrl=`http://127.0.0.1:${port}`;
 const supervisor=new Supervisor({core,coreUrl});
 const templatesDirectory=resolve(fileURLToPath(new URL('../../../templates',import.meta.url)));
 const generation=core.createGenerationPipeline({templatesDirectory});
-const piBridge=new PiBridge({core,templatesDirectory,agentDir:resolve(dataDirectory,'pi-agent'),workspace:resolve(dataDirectory,'pi-workspace')});
+const piBridge=new PiBridge({core,templatesDirectory,artifactsDirectory:resolve('artifacts'),agentDir:resolve(dataDirectory,'pi-agent'),coreUrl});
 const server = serve({ fetch: createApp(core,{supervisor,generation,piBridge}).fetch, hostname: '127.0.0.1', port }, (info) => console.log(`ActiveSource server listening on ${coreUrl}`));
 const shutdown = () => { void supervisor.close().finally(()=>server.close(() => { core.close(); process.exit(0); })); };
 process.on('SIGINT', shutdown);

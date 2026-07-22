@@ -79,3 +79,6 @@ details.msg-thinking p{white-space:pre-wrap;line-height:1.6;margin:6px 0 0}
 .build-head-actions button{position:relative}
 .build-head-actions button.active{background:var(--soft);color:var(--dark)}
 .build-head-actions em{position:absolute;top:0;right:0;background:var(--dark);color:#fff;font-size:9px;font-style:normal;border-radius:8px;min-width:14px;height:14px;display:grid;place-items:center;padding:0 3px}
+
+/* 实例行操作按钮 */
+.row-actions{display:flex;gap:4px;justify-content:flex-end}
