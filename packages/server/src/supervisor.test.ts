@@ -85,7 +85,7 @@ describe('Supervisor and AppHosting', () => {
       await delay(20);
     }
     expect(response?.status, await response?.clone().text()).toBe(200);
-    expect(await response!.json()).toEqual({ url: '/nested/path?mode=test', host: '127.0.0.1', artifactId: id });
+    expect(await response!.json()).toEqual({ url: `/apps/${id}/nested/path?mode=test`, host: '127.0.0.1', artifactId: id });
     expect(await (await app.request(`/api/artifacts/${id}/status`)).json()).toMatchObject({ status: 'running' });
     expect((await app.request(`/api/artifacts/${id}/stop`, { method: 'POST' })).status).toBe(200);
     const unavailable = await app.request(`/apps/${id}/`);

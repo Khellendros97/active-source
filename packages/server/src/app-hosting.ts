@@ -19,15 +19,24 @@ export class AppHosting {
   async proxy(context: Context): Promise<Response> {
     const artifactId = context.req.param('id');
     if (!artifactId) throw new CoreError('VALIDATION_ERROR', 'Artifact ID is required');
-    const prefix = `/apps/${artifactId}`;
-    const artifactPath = context.req.path.startsWith(prefix) ? context.req.path.slice(prefix.length) : '/';
     const base = this.supervisor.getLoopbackUrl(artifactId);
-    const target = new URL(artifactPath.startsWith('/') ? artifactPath.slice(1) : artifactPath, base);
+    const target = new URL(context.req.path.startsWith('/') ? context.req.path.slice(1) : context.req.path, base);
     target.search = new URL(context.req.url).search;
 
     const headers = new Headers(context.req.raw.headers);
-    headers.delete('host');
+    headers.set('accept-encoding', 'identity');
     for (const header of HOP_BY_HOP_HEADERS) headers.delete(header);
+    const incomingHost = context.req.header('host');
+    const origin = context.req.header('origin');
+    let forwardedHost = incomingHost;
+    if (origin) {
+      try {
+        forwardedHost = new URL(origin).host;
+      } catch {
+        // 非标准 origin 时回退到 host
+      }
+    }
+    if (forwardedHost) headers.set('x-forwarded-host', forwardedHost);
     const method = context.req.method;
     let upstream: Response;
     try {
@@ -44,8 +53,10 @@ export class AppHosting {
 
     const responseHeaders = new Headers(upstream.headers);
     for (const header of HOP_BY_HOP_HEADERS) responseHeaders.delete(header);
+    responseHeaders.delete('content-encoding');
+    responseHeaders.delete('content-length');
     const location = responseHeaders.get('location');
-    if (location?.startsWith('/')) responseHeaders.set('location', `/apps/${encodeURIComponent(artifactId)}${location}`);
+    if (location?.startsWith('/') && location !== `/apps/${artifactId}` && !location.startsWith(`/apps/${artifactId}/`)) responseHeaders.set('location', `/apps/${encodeURIComponent(artifactId)}${location}`);
     return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
   }
 }

@@ -353,6 +353,7 @@ export class PiBridge {
         if (grant) {
           env.ACTIVESOURCE_ARTIFACT_ID = grant.artifactId;
           env.ACTIVESOURCE_ARTIFACT_TOKEN = grant.token;
+          env.ACTIVESOURCE_BASE_PATH = `/apps/${grant.artifactId}`;
         }
         return { ...context, env };
       },

@@ -62,6 +62,7 @@ export class Supervisor {
           ACTIVESOURCE_CORE_URL: this.#coreUrl,
           ACTIVESOURCE_ARTIFACT_ID: artifactId,
           ACTIVESOURCE_ARTIFACT_TOKEN: token,
+          ACTIVESOURCE_BASE_PATH: `/apps/${artifactId}`,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
